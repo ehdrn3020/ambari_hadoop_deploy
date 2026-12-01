@@ -1,0 +1,12 @@
+# IDE (PyCharm)
+.idea/*
+
+# Python / Ansible
+__pycache__/
+*.pyc
+*.retry
+
+# 로컬 전용 인벤토리·비밀 변수 (커밋 금지)
+*.local.ini
+*.local.yml
+vault_pass*
