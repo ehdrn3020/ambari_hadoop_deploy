@@ -1,0 +1,48 @@
+# Rocky Linux 9 노드 2대 (로컬 테스트 전용, systemd 없이 bin 으로 실행)
+#   cd docker && docker compose up -d --build
+#   docker exec -it node1 bash
+name: hadoop-ambari
+
+x-node: &node
+  build: .
+  image: hadoop-lab/rocky9:latest
+  init: true                             # PID 1 을 tini 로: 백그라운드 데몬의 좀비 프로세스 정리
+  volumes:
+    - ..:/work                           # 프로젝트 폴더 (컨테이너 안에서 /work 로 접근)
+  mem_limit: 6g
+  restart: unless-stopped
+
+services:
+  node1:
+    <<: *node
+    container_name: node1
+    hostname: node1.hadoop.lab
+    networks:
+      hadoop:
+        ipv4_address: 172.28.0.11
+        aliases: [node1.hadoop.lab]
+    extra_hosts:
+      - "node2.hadoop.lab:172.28.0.12"
+      - "node2:172.28.0.12"
+    ports:
+      - "8080:8080"    # Ambari Web
+      - "9870:9870"    # HDFS NameNode UI
+      - "8088:8088"    # YARN ResourceManager UI
+
+  node2:
+    <<: *node
+    container_name: node2
+    hostname: node2.hadoop.lab
+    networks:
+      hadoop:
+        ipv4_address: 172.28.0.12
+        aliases: [node2.hadoop.lab]
+    extra_hosts:
+      - "node1.hadoop.lab:172.28.0.11"
+      - "node1:172.28.0.11"
+
+networks:
+  hadoop:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
