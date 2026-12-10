@@ -3,31 +3,32 @@
 #   AMBARI_ROLE=server : PostgreSQL + ambari-server + ambari-agent   (node1)
 #   AMBARI_ROLE=agent  : ambari-agent                                (node2)
 #   초기화(initdb, DB 생성, ambari-server setup)는 처음 한 번만 하고, 재시작 때는 기동만 함
-#   어느 단계가 실패해도 sshd 는 띄워서 컨테이너에 들어가 확인할 수 있게 함
+#   어느 단계가 실패해도 컨테이너는 유지해서 들어가 확인할 수 있게 함
 set -uo pipefail
 
 ROLE=${AMBARI_ROLE:-agent}
 SERVER_HOST=${AMBARI_SERVER_HOST:-hnode1.hadoop.ambari}
 DB_NAME=${AMBARI_DB_NAME:-ambari}
 DB_USER=${AMBARI_DB_USER:-ambari}
-DB_PASS=${AMBARI_DB_PASSWORD:-change-me-local-only}
+DB_PASS=${AMBARI_DB_PASSWORD:-1234}
 
-PGDATA=/var/lib/pgsql/data
+PGDATA=/rnd/postgresql/data
 JAVA8=/usr/lib/jvm/java-1.8.0-openjdk         # 클러스터(Bigtop 스택)용
 JAVA17=/usr/lib/jvm/java-17-openjdk           # Ambari server 실행용
 DDL=/var/lib/ambari-server/resources/Ambari-DDL-Postgres-CREATE.sql
-SETUP_DONE=/var/lib/ambari-server/.setup_done
+SETUP_DONE=/rnd/ambari/.setup_done
 
 log() { echo "[entrypoint] $*"; }
 pg()  { runuser -u postgres -- "$@"; }
 
 start_postgres() {
+  mkdir -p /rnd/postgresql && chown postgres:postgres /rnd/postgresql
   if [ ! -s $PGDATA/PG_VERSION ]; then
     log "PostgreSQL initdb"
     pg initdb -D $PGDATA --auth-local=peer --auth-host=md5 >/dev/null || return 1
   fi
   log "PostgreSQL start"
-  pg pg_ctl -D $PGDATA -l /var/lib/pgsql/postgresql.log -w start || return 1
+  pg pg_ctl -D $PGDATA -l /rnd/postgresql/postgresql.log -w start || return 1
 
   if ! pg psql -tAc "select 1 from pg_roles where rolname='$DB_USER'" | grep -q 1; then
     log "ambari DB/계정 생성 + 스키마 import"
@@ -62,9 +63,9 @@ start_agent() {
 log "role=$ROLE host=$(hostname -f)"
 if [ "$ROLE" = server ]; then
   start_postgres && setup_server && { log "ambari-server start"; ambari-server start; } \
-    || log "server 기동 실패: 로그 /var/log/ambari-server/, /var/lib/pgsql/postgresql.log"
+    || log "server 기동 실패: 로그 /rnd/ambari/server/log/, /rnd/postgresql/postgresql.log"
 fi
-start_agent || log "agent 기동 실패: 로그 /var/log/ambari-agent/"
+start_agent || log "agent 기동 실패: 로그 /rnd/ambari/agent/log/"
 
-# 컨테이너 메인 프로세스 (포그라운드)
-exec /usr/sbin/sshd -D -e
+# 컨테이너 유지용 포그라운드 프로세스
+exec sleep infinity
