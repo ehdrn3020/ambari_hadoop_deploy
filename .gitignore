@@ -6,7 +6,10 @@ __pycache__/
 *.pyc
 *.retry
 
-# 로컬 전용 인벤토리·비밀 변수 (커밋 금지)
+# 로컬 전용 인벤토리·비밀 변수
 *.local.ini
 *.local.yml
 vault_pass*
+
+# 컨테이너 /work 공유 폴더
+work/
