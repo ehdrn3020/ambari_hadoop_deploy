@@ -21,7 +21,7 @@ RUN alternatives --set java  "$(ls -d /usr/lib/jvm/java-1.8.0-openjdk-*/jre/bin/
  && alternatives --set javac "$(ls -d /usr/lib/jvm/java-1.8.0-openjdk-*/bin/javac)"
 
 # Ambari 3.0.0 설치: 빌드 중 RPM 다운로드 → 직접 설치 → 받은 RPM 삭제
-COPY ambari/download.sh /tmp/ambari/download.sh
+COPY download.sh /tmp/ambari/download.sh
 RUN bash /tmp/ambari/download.sh && rm -rf /tmp/ambari && dnf clean all
 
 # Ambari 는 원래 경로에 그대로 두고, /rnd/ambari 아래에 바로가기 링크만 모음
@@ -40,6 +40,6 @@ RUN mkdir -p /rnd/ambari/server /rnd/ambari/agent /var/log/ambari-server /var/lo
 
 # 컨테이너 시작 시 AMBARI_ROLE 에 따라 Ambari 기동 후 포그라운드 대기
 #   (entrypoint 를 고쳐도 위의 다운로드 단계는 캐시를 그대로 씀)
-COPY ambari/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 CMD ["/usr/local/bin/entrypoint.sh"]

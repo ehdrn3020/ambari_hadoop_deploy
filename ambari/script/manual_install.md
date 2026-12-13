@@ -1,6 +1,6 @@
 # Ambari 3.0.0 수동 설치 (Rocky 9)
 
-`docker/ambari/download.sh`(빌드 시)와 `docker/ambari/entrypoint.sh`(기동 시)가 자동으로 하는 일을 명령어로 직접 실행
+`ambari/docker/download.sh`(빌드 시)와 `ambari/docker/entrypoint.sh`(기동 시)가 자동으로 하는 일을 명령어로 직접 실행
 
 | 노드 | 역할 | 접속 |
 |---|---|---|

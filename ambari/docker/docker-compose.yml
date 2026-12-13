@@ -1,6 +1,6 @@
 # Rocky Linux 9 노드 2대 + Ambari 3.0.0 (로컬 테스트 전용, systemd 없이 bin 으로 실행)
-#   node1 = ambari-server + agent, node2 = agent  (기동은 ambari/entrypoint.sh)
-#   cd docker && docker compose up -d --build
+#   node1 = ambari-server + agent, node2 = agent  (기동은 entrypoint.sh)
+#   cd ambari/docker && docker compose up -d --build
 #   docker exec -it node1 bash
 #   Ambari Web: http://localhost:8080
 name: hadoop-ambari
@@ -9,7 +9,7 @@ x-node: &node
   image: hadoop-ambari/rocky9:latest
   init: true                             # PID 1 을 tini 로: 백그라운드 데몬의 좀비 프로세스 정리
   volumes:
-    - ../work:/work
+    - ../../work:/work
   mem_limit: 6g
   restart: unless-stopped
 
@@ -19,7 +19,7 @@ services:
     build:                               # 이미지는 node1 에서만 빌드 (같은 이름 동시 빌드 충돌 방지)
       context: .
       additional_contexts:
-        certs: ../.env                   # 사내 루트 CA (Dockerfile 의 COPY --from=certs)
+        certs: ../../.env                   # 사내 루트 CA (Dockerfile 의 COPY --from=certs)
     pull_policy: build                   # Docker Hub 에서 받으려 하지 않고 빌드
     container_name: node1
     hostname: hnode1.hadoop.ambari

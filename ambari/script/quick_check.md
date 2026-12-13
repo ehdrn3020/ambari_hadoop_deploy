@@ -5,7 +5,7 @@
 ## 1. 기동
 
 ```powershell
-cd C:\Users\dgkang\DevProject\ambari_hadoop_deploy\docker
+cd C:\Users\dgkang\DevProject\ambari_hadoop_deploy\ambari\docker
 docker compose up -d --build      # Dockerfile 을 고쳤을 때만 --build
 docker compose ps                 # node1, node2 가 running 이어야 함
 ```
