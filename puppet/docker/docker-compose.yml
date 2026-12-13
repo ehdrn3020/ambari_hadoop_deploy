@@ -1,0 +1,46 @@
+# Rocky Linux 9 노드 2대 + OpenVox(Puppet) (로컬 테스트 전용, systemd 없이 bin 으로 실행)
+#   pnode1 = puppetserver + agent, pnode2 = agent
+#   cd puppet/docker && docker compose up -d --build
+#   docker exec -it pnode1 bash
+name: hadoop-puppet
+
+x-node: &node
+  image: hadoop-puppet/rocky9:latest
+  init: true                             # PID 1 을 tini 로: 백그라운드 데몬의 좀비 프로세스 정리
+  mem_limit: 3g
+  restart: unless-stopped
+
+services:
+  pnode1:
+    <<: *node
+    build:                               # 이미지는 pnode1 에서만 빌드 (같은 이름 동시 빌드 충돌 방지)
+      context: .
+      additional_contexts:
+        certs: ../../.env                # 사내 루트 CA (Dockerfile 의 COPY --from=certs)
+    pull_policy: build                   # Docker Hub 에서 받으려 하지 않고 빌드
+    container_name: pnode1
+    hostname: pnode1.hadoop.puppet
+    networks:
+      puppet:
+        ipv4_address: 172.29.0.11
+        aliases: [pnode1.hadoop.puppet]
+    extra_hosts:
+      - "pnode2.hadoop.puppet:172.29.0.12"
+
+  pnode2:
+    <<: *node
+    pull_policy: never                   # pnode1 이 빌드한 이미지를 그대로 사용
+    container_name: pnode2
+    hostname: pnode2.hadoop.puppet
+    networks:
+      puppet:
+        ipv4_address: 172.29.0.12
+        aliases: [pnode2.hadoop.puppet]
+    extra_hosts:
+      - "pnode1.hadoop.puppet:172.29.0.11"
+
+networks:
+  puppet:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
