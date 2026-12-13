@@ -16,7 +16,10 @@ x-node: &node
 services:
   node1:
     <<: *node
-    build: .                             # 이미지는 node1 에서만 빌드 (같은 이름 동시 빌드 충돌 방지)
+    build:                               # 이미지는 node1 에서만 빌드 (같은 이름 동시 빌드 충돌 방지)
+      context: .
+      additional_contexts:
+        certs: ../.env                   # 사내 루트 CA (Dockerfile 의 COPY --from=certs)
     pull_policy: build                   # Docker Hub 에서 받으려 하지 않고 빌드
     container_name: node1
     hostname: hnode1.hadoop.ambari

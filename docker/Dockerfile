@@ -1,12 +1,20 @@
 # Rocky Linux 9 + Java 8/11/17 + Ambari 3.0.0 (systemd 없음: 각 컴포넌트는 bin 스크립트로 직접 실행)
 FROM rockylinux/rockylinux:9
 
+# SSL 검사 인증서 신뢰 (프로젝트 루트 .env/*.cer, compose 의 additional_contexts: certs)
+COPY --from=certs *.cer /etc/pki/ca-trust/source/anchors/
+RUN update-ca-trust
+
 RUN dnf -y install --allowerasing \
       sudo \
       which hostname procps-ng iproute nmap-ncat curl wget tar unzip python3 \
       java-1.8.0-openjdk-devel java-11-openjdk-devel java-17-openjdk-devel \
       python3-distro python3-psycopg2 postgresql-server postgresql-jdbc \
  && dnf clean all
+
+# PostgreSQL 소켓 디렉터리: 기본 경로 /run/postgresql 을 /rnd/postgresql 로 링크
+RUN mkdir -p /rnd/postgresql && chown postgres:postgres /rnd/postgresql \
+ && ln -s /rnd/postgresql /run/postgresql
 
 # 기본 Java 는 8 (Bigtop 3.x BOM 기준). Ambari 3.0 server 는 17 을 따로 지정해서 사용
 RUN alternatives --set java  "$(ls -d /usr/lib/jvm/java-1.8.0-openjdk-*/jre/bin/java)" \

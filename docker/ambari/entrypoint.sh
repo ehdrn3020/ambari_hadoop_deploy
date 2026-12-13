@@ -66,6 +66,3 @@ if [ "$ROLE" = server ]; then
     || log "server 기동 실패: 로그 /rnd/ambari/server/log/, /rnd/postgresql/postgresql.log"
 fi
 start_agent || log "agent 기동 실패: 로그 /rnd/ambari/agent/log/"
-
-# 컨테이너 유지용 포그라운드 프로세스
-exec sleep infinity

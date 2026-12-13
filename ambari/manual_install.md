@@ -12,6 +12,8 @@
 ## 0. 사전 패키지 (Docker 이미지에는 이미 포함)
 
 ```bash
+docker exec -it node1 bash
+
 dnf -y install wget python3 python3-distro python3-psycopg2 postgresql-server postgresql-jdbc \
   java-1.8.0-openjdk-devel java-17-openjdk-devel
 ```
@@ -21,9 +23,9 @@ dnf -y install wget python3 python3-distro python3-psycopg2 postgresql-server po
 ```bash
 mkdir -p /tmp/ambari && cd /tmp/ambari
 
-# -r -np: URL 아래만 재귀, -nd: 폴더 없이 저장, -A: RPM 만 받음
-wget -q -r -np -nd -e robots=off -A '*.rpm' --tries=3 --timeout=60 \
+wget -nv -r -np -nd -e robots=off -A '*.rpm' --tries=3 --timeout=60 \
   https://www.apache-ambari.com/dist/ambari/3.0.0/rocky9/
+ls ambari-*.rpm        # 파일이 없으면 여기서 멈추고 다운로드 문제 해결
 
 # RPM 파일 직접 설치 (의존성은 Rocky 기본 repo 에서)
 dnf -y install ./ambari-server-*.rpm ./ambari-agent-*.rpm
@@ -70,12 +72,14 @@ find -L /rnd/ambari -maxdepth 2 -type l
 
 ```bash
 mkdir -p /rnd/postgresql && chown postgres:postgres /rnd/postgresql
+ln -s /rnd/postgresql /run/postgresql
 
 # 최초 1회: DB 클러스터 생성
 runuser -u postgres -- initdb -D /rnd/postgresql/data --auth-local=peer --auth-host=md5
 
 # 기동
 runuser -u postgres -- pg_ctl -D /rnd/postgresql/data -l /rnd/postgresql/postgresql.log -w start
+runuser -u postgres -- psql -c 'select 1'      # 정상 접속 확인
 ```
 
 최초 1회: ambari 계정·DB·스키마

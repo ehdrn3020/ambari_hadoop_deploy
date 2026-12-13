@@ -13,3 +13,6 @@ vault_pass*
 
 # 컨테이너 /work 공유 폴더
 work/
+
+# 인증서 접속 파일 등
+.env/
