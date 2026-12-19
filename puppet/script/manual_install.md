@@ -1,6 +1,6 @@
 # OpenVox (Puppet) 8 수동 설치 (Rocky 9)
 
-`puppet/docker/Dockerfile`(빌드 시)이 하는 설치와 server·agent 초기 설정을 명령어로 직접 실행
+`puppet/docker` 이미지(OpenVox·Java 설치, `/rnd/puppet` 링크 포함)로 컨테이너를 띄운 뒤 server·agent 초기 설정과 기동을 직접 실행
 
 | 노드 | 역할 | 접속 |
 |---|---|---|
@@ -9,29 +9,7 @@
 
 > OpenVox 는 Puppet 의 커뮤니티 포크입니다. 명령어(`puppet`, `puppetserver`)와 경로(`/etc/puppetlabs`)는 Puppet 과 같습니다.
 
-## 1. 설치 (Dockerfile 과 동일, Docker 이미지에는 이미 포함) — pnode1, pnode2
-
-```bash
-# OpenVox 저장소 등록 → 버전 고정 설치 (Java 17 등 의존성은 dnf 가 자동 설치)
-dnf -y install https://yum.voxpupuli.org/openvox8-release-el-9.noarch.rpm
-dnf -y install openvox-agent-8.34.0 openvox-server-8.19.0
-
-export PATH=/opt/puppetlabs/bin:$PATH          # Docker 이미지는 ENV 로 이미 설정
-
-# puppetserver 힙 2g → 로컬 테스트용 축소
-sed -i 's/-Xms2g -Xmx2g/-Xms512m -Xmx1g/' /etc/sysconfig/puppetserver
-```
-
-### `/rnd/puppet` 링크 (Dockerfile 과 동일)
-
-```bash
-mkdir -p /rnd/puppet
-ln -s /opt/puppetlabs/bin          /rnd/puppet/bin
-ln -s /etc/puppetlabs/puppet       /rnd/puppet/conf
-ln -s /etc/puppetlabs/puppetserver /rnd/puppet/server
-ln -s /etc/puppetlabs/code         /rnd/puppet/code
-ln -s /var/log/puppetlabs          /rnd/puppet/log
-```
+## 경로 (`/rnd/puppet` 링크, Docker 이미지에서 생성)
 
 | `/rnd/puppet/...` | 원래 경로 | 내용 |
 |---|---|---|
@@ -41,7 +19,7 @@ ln -s /var/log/puppetlabs          /rnd/puppet/log
 | `code` | `/etc/puppetlabs/code` | `environments/production/manifests/site.pp`, 모듈 |
 | `log` | `/var/log/puppetlabs` | server·agent 로그 |
 
-## 2. puppetserver 초기 설정 — pnode1, 최초 1회
+## 1. puppetserver 초기 설정 — pnode1, 최초 1회
 
 명령은 모두 `/rnd/puppet/bin` (= `/opt/puppetlabs/bin`) 에서 실행합니다. `PATH` 에도 등록돼 있어 `puppet` 만 입력해도 같습니다.
 
@@ -54,7 +32,7 @@ ln -s /var/log/puppetlabs          /rnd/puppet/log
 #   → /rnd/puppet/server/ca/ 에 CA 인증서·키, /rnd/puppet/conf/ssl/ 에 server 인증서·키 생성
 ```
 
-## 3. puppetserver 기동 — pnode1
+## 2. puppetserver 기동 — pnode1
 
 systemd 가 없으므로 `foreground` 를 백그라운드로 실행합니다.
 
@@ -65,10 +43,10 @@ nohup /rnd/puppet/bin/puppetserver foreground > /rnd/puppet/log/puppetserver/for
 until curl -sk https://localhost:8140/status/v1/simple; do sleep 5; done; echo
 ```
 
-## 4. agent 등록 — pnode1, pnode2
+## 3. agent 등록 — pnode1, pnode2
 
 ```bash
-/rnd/puppet/bin/puppet config set server pnode1.hadoop.puppet --section main   # pnode1 은 2번에서 이미 설정
+/rnd/puppet/bin/puppet config set server pnode1.hadoop.puppet --section main   # pnode1 은 1번에서 이미 설정
 /rnd/puppet/bin/puppet agent -t
 ```
 
@@ -76,8 +54,8 @@ until curl -sk https://localhost:8140/status/v1/simple; do sleep 5; done; echo
 
 ## 재시작 후
 
-설정·인증서는 컨테이너에 남아 있으므로(`docker compose stop`/`start`) 1~2·4 는 다시 하지 않고 기동만 합니다.
-`docker compose down` 하면 컨테이너와 함께 사라지므로 2번부터 다시 합니다.
+설정·인증서는 컨테이너에 남아 있으므로(`docker compose stop`/`start`) 1·3 은 다시 하지 않고 기동만 합니다.
+`docker compose down` 하면 컨테이너와 함께 사라지므로 1번부터 다시 합니다.
 
 ```bash
 # pnode1

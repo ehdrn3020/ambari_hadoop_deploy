@@ -21,7 +21,7 @@ find -L /rnd/puppet -maxdepth 1 -type l  # 깨진 링크 (출력 없으면 정�
 
 ## 3. server 기동 + agent 등록
 
-[manual_install.md](manual_install.md) 의 2~4번을 실행합니다.
+[manual_install.md](manual_install.md) 의 1~3번을 실행합니다.
 
 | 노드 | 실행 |
 |---|---|
